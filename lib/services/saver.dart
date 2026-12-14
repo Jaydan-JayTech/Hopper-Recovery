@@ -97,6 +97,14 @@ class Saver {
   static Future<String?> findFfprobe() async {
     if (_looked) return _ffprobe;
     _looked = true;
+    try {
+      return await _lookForFfprobe();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<String?> _lookForFfprobe() async {
     final exe = Platform.isWindows ? 'ffprobe.exe' : 'ffprobe';
     final home = Platform.environment['HOME'] ?? '';
     final local = Platform.environment['LOCALAPPDATA'] ?? '';

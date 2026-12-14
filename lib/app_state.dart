@@ -81,6 +81,9 @@ class AppState extends ChangeNotifier {
   bool _stopSaving = false;
   List<FoundFile> saved = [];
 
+  /// Free space where copies go, for the Pro start screen. Null until known.
+  int? homeFree;
+
   // Problem screen
   String problemTitle = '';
   String problemText = '';
@@ -94,6 +97,7 @@ class AppState extends ChangeNotifier {
     destination = settings.destination;
     keepCopy = settings.keepCardCopy;
     _noteVersion();
+    unawaited(refreshHomeFree());
     await _refreshCards();
     _poll = Timer.periodic(const Duration(seconds: 2), (_) => _refreshCards());
     Timer(const Duration(seconds: 4), _updateTick);
@@ -158,6 +162,33 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> refreshHomeFree() async {
+    final d = settings.destination;
+    final free = d.isEmpty || !Directory(d).existsSync() ? null : await Cards.freeSpace(d);
+    _set(() => homeFree = free);
+  }
+
+  // ------------------------------------------------------------ steps
+  /// The steps down the left in the Pro design.
+  List<String> get steps =>
+      goal == Goal.health ? const ['Card', 'Where to', 'Read the card', 'Health check'] : const ['Card', 'Where to', 'Read the card', 'Find footage', 'Save', 'Done'];
+
+  int _problemStep = 0;
+
+  /// Which of [steps] we're on.
+  int get stepIndex => switch (stage) {
+        Stage.waiting || Stage.card => 0,
+        Stage.whereTo => 1,
+        Stage.reading => 2,
+        Stage.health || Stage.looking || Stage.pick => 3,
+        Stage.saving => 4,
+        Stage.done => 5,
+        Stage.problem => _problemStep,
+      };
+
+  /// "Step 2 of 6 · Where to" (Pro shows it as is, Classic in capitals).
+  String stepLabel([String? what]) => 'Step ${stepIndex + 1} of ${steps.length} · ${what ?? steps[stepIndex]}';
+
   // ------------------------------------------------------------ cards
   Future<void> _refreshCards() async {
     if (_polling) return;
@@ -214,6 +245,7 @@ class AppState extends ChangeNotifier {
     destination = picked;
     await settings.update((s) => s.destination = picked);
     await checkDestination();
+    await refreshHomeFree();
   }
 
   Future<void> checkDestination() async {
@@ -424,6 +456,11 @@ class AppState extends ChangeNotifier {
       f.savedPath = null;
     }
     await _writeNote();
+    final now = DateTime.now();
+    await settings.update((s) {
+      s.lastRecovery = '$code · ${saved.length} ${saved.length == 1 ? 'file' : 'files'}';
+      s.lastRecoveryAt = now.toIso8601String();
+    });
     if (settings.sounds) _playSound(done: true);
     _set(() => stage = Stage.done);
   }
@@ -481,6 +518,7 @@ class AppState extends ChangeNotifier {
       readResult = null;
       keepCopy = settings.keepCardCopy;
     });
+    unawaited(refreshHomeFree());
     await _refreshCards();
   }
 
@@ -503,6 +541,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _problem(String title, String text, {Stage? back}) => _set(() {
+        _problemStep = stepIndex;
         problemTitle = title;
         problemText = text;
         _problemBack = back;

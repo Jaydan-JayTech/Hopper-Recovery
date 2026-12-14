@@ -31,6 +31,15 @@ and uses the same style kit.
 - Saving onto the card being recovered is blocked.
 - Nothing is uploaded. No names, no logins.
 
+## Two designs
+
+Same as main Hopper: **Classic** (cream paper, chunky outlines) and **Pro** (dark, calm, like an
+editing app), switched in Settings › Look & sound › Design. Pro is always dark, its start screen is a
+dashboard, and every step after that has the steps down a sidebar on the left.
+
+`test/screens_fit_test.dart` draws every screen in both designs at 1360×860 and 1280×720 and fails if
+anything overflows.
+
 ## Updates
 
 Same as Hopper: it checks this repo's GitHub Releases every few hours and installs new

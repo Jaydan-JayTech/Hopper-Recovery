@@ -6,6 +6,14 @@ class Settings extends ChangeNotifier {
   late SharedPreferences _prefs;
 
   ThemeMode themeMode = ThemeMode.system;
+
+  /// 'classic' (cream, chunky) or 'pro' (dark, like an editing app). Same as Hopper.
+  String design = 'classic';
+  bool get pro => design == 'pro';
+
+  /// The last recovery, for the Pro start screen: "GREEN-FOX-18 · 36 files".
+  String lastRecovery = '';
+  String lastRecoveryAt = '';
   bool reduceMotion = false;
   bool sounds = true;
 
@@ -29,6 +37,9 @@ class Settings extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     themeMode = ThemeMode.values[(_prefs.getInt('themeMode') ?? 0).clamp(0, ThemeMode.values.length - 1)];
     reduceMotion = _prefs.getBool('reduceMotion') ?? false;
+    design = _prefs.getString('design') == 'pro' ? 'pro' : 'classic';
+    lastRecovery = _prefs.getString('lastRecovery') ?? '';
+    lastRecoveryAt = _prefs.getString('lastRecoveryAt') ?? '';
     sounds = _prefs.getBool('sounds') ?? true;
     destination = _prefs.getString('destination') ?? '';
     keepCardCopy = _prefs.getBool('keepCardCopy') ?? false;
@@ -46,6 +57,9 @@ class Settings extends ChangeNotifier {
     change(this);
     await _prefs.setInt('themeMode', themeMode.index);
     await _prefs.setBool('reduceMotion', reduceMotion);
+    await _prefs.setString('design', design);
+    await _prefs.setString('lastRecovery', lastRecovery);
+    await _prefs.setString('lastRecoveryAt', lastRecoveryAt);
     await _prefs.setBool('sounds', sounds);
     await _prefs.setString('destination', destination);
     await _prefs.setBool('keepCardCopy', keepCardCopy);

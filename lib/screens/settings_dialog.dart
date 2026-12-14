@@ -55,6 +55,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
   Widget _build(BuildContext context, AppState state) {
     final c = HopperColors.of(context);
     final s = state.settings;
+    // Classic: an ink sidebar with paper text. Pro: graphite, like main Hopper.
+    final side = c.pro ? const Color(0xFF1B1C20) : c.ink;
+    final onSide = c.pro ? c.ink : c.inkOnInk;
     final (_, title, subtitle) = _pages[_page];
     return Dialog(
       clipBehavior: Clip.antiAlias,
@@ -64,7 +67,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
             width: 250,
-            color: c.ink,
+            decoration: BoxDecoration(color: side, border: c.pro ? Border(right: BorderSide(color: c.line)) : null),
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
@@ -72,7 +75,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                 child: Row(children: [
                   const LogoMark(size: 26),
                   const SizedBox(width: 10),
-                  Text('Settings', style: display(24, c.inkOnInk)),
+                  Text('Settings', style: display(24, onSide)),
                 ]),
               ),
               for (final (i, (icon, label, _)) in _pages.indexed)
@@ -88,9 +91,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                         height: 44,
                         child: Row(children: [
                           const SizedBox(width: 12),
-                          Icon(icon, size: 20, color: i == _page ? c.onAccent : c.inkOnInk),
+                          Icon(icon, size: 20, color: i == _page ? c.onAccent : onSide),
                           const SizedBox(width: 10),
-                          Text(label, style: body(15, i == _page ? c.onAccent : c.inkOnInk, weight: FontWeight.w600)),
+                          Text(label, style: body(15, i == _page ? c.onAccent : onSide, weight: FontWeight.w600)),
                         ]),
                       ),
                     ),
@@ -99,11 +102,11 @@ class _SettingsDialogState extends State<_SettingsDialog> {
               const Spacer(),
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: c.inkOnInk.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: onSide.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('STAFF ONLY', style: mono(12, c.accent, weight: FontWeight.w700, letterSpacing: 1)),
+                  Text(c.pro ? 'Staff only' : 'STAFF ONLY', style: mono(12, c.accent, weight: FontWeight.w700, letterSpacing: 1)),
                   const SizedBox(height: 4),
-                  Text('Hopper Recovery $appVersion', style: body(12, c.inkOnInk.withValues(alpha: 0.75), height: 1.5)),
+                  Text('Hopper Recovery $appVersion', style: body(12, onSide.withValues(alpha: 0.75), height: 1.5)),
                 ]),
               ),
             ]),
@@ -112,7 +115,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Container(
                 padding: const EdgeInsets.fromLTRB(32, 26, 32, 14),
-                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line, width: 2))),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line, width: c.pro ? 1 : 2))),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -127,13 +130,51 @@ class _SettingsDialogState extends State<_SettingsDialog> {
               Expanded(
                 child: ListView(padding: const EdgeInsets.fromLTRB(32, 20, 32, 20), children: [
                   if (_page == 0) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                      decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.pro ? c.line : c.lineSoft, width: c.pro ? 1 : 2)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text('Design', style: body(15, c.ink, weight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text('Changes straight away. Each computer remembers its own choice.', style: body(13, c.soft, height: 1.4)),
+                        const SizedBox(height: 12),
+                        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Expanded(
+                            child: _DesignChoice(
+                              title: 'Classic',
+                              sub: 'Cream and orange with chunky buttons. Light or dark.',
+                              preview: const _DesignPreview(pro: false),
+                              selected: !s.pro,
+                              onTap: () => s.update((x) => x.design = 'classic'),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _DesignChoice(
+                              title: 'Pro',
+                              sub: 'Dark, calm and clean, like an editing app. The start screen becomes a dashboard.',
+                              preview: const _DesignPreview(pro: true),
+                              selected: s.pro,
+                              onTap: () => s.update((x) => x.design = 'pro'),
+                            ),
+                          ),
+                        ]),
+                      ]),
+                    ),
                     _Row(
-                      title: 'Theme',
-                      sub: 'Auto follows the computer',
-                      trailing: Segmented<ThemeMode>(
-                        options: const [(ThemeMode.system, 'Auto'), (ThemeMode.light, 'Light'), (ThemeMode.dark, 'Dark')],
-                        value: s.themeMode,
-                        onChanged: (v) => s.update((x) => x.themeMode = v),
+                      title: 'Light or dark',
+                      sub: s.pro ? 'Pro is always dark.' : 'Auto follows the computer',
+                      trailing: IgnorePointer(
+                        ignoring: s.pro,
+                        child: Opacity(
+                          opacity: s.pro ? 0.45 : 1,
+                          child: Segmented<ThemeMode>(
+                            options: const [(ThemeMode.system, 'Auto'), (ThemeMode.light, 'Light'), (ThemeMode.dark, 'Dark')],
+                            value: s.pro ? ThemeMode.dark : s.themeMode,
+                            onChanged: (v) => s.update((x) => x.themeMode = v),
+                          ),
+                        ),
                       ),
                     ),
                     _Row(
@@ -178,7 +219,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                      decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.lineSoft, width: 2)),
+                      decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.pro ? c.line : c.lineSoft, width: c.pro ? 1 : 2)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Text('Automatic updates', style: body(15, c.ink, weight: FontWeight.w700)),
                         const SizedBox(height: 2),
@@ -285,7 +326,7 @@ class _Row extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-      decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.lineSoft, width: 2)),
+      decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.pro ? c.line : c.lineSoft, width: c.pro ? 1 : 2)),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -312,7 +353,7 @@ class _HourPicker extends StatelessWidget {
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(8), border: Border.all(color: c.ink, width: 2)),
+      decoration: BoxDecoration(color: c.panel, borderRadius: BorderRadius.circular(8), border: c.border(2)),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: value.clamp(0, 23),
@@ -421,6 +462,96 @@ class _RollbackDialogState extends State<_RollbackDialog> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// One of the two designs, with a little drawing of it (same as main Hopper's picker).
+class _DesignChoice extends StatelessWidget {
+  const _DesignChoice({required this.title, required this.sub, required this.preview, required this.selected, required this.onTap});
+  final String title;
+  final String sub;
+  final Widget preview;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = HopperColors.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$title design',
+      child: Material(
+        color: c.panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: selected ? BorderSide(color: c.accent, width: 3) : BorderSide(color: c.line, width: c.pro ? 1 : 2),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: ExcludeSemantics(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                preview,
+                const SizedBox(height: 10),
+                Row(children: [
+                  Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: selected ? c.accent : c.muted),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(title, style: body(16, c.ink, weight: FontWeight.w700))),
+                  if (selected) Text('In use', style: body(12, c.accent, weight: FontWeight.w700)),
+                ]),
+                const SizedBox(height: 4),
+                Text(sub, style: body(13, c.soft, height: 1.4)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tiny drawing of each design's waiting screen.
+class _DesignPreview extends StatelessWidget {
+  const _DesignPreview({required this.pro});
+  final bool pro;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = pro ? HopperColors.proDark : HopperColors.light;
+    final outline = pro ? Border.all(color: c.edge) : Border.all(color: c.ink, width: 1.5);
+    Widget block({double? w, double h = 8, Color? color}) =>
+        Container(width: w, height: h, decoration: BoxDecoration(color: color ?? c.ink, borderRadius: BorderRadius.circular(3)));
+    Widget panel(Widget child) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: c.panel,
+              borderRadius: BorderRadius.circular(8),
+              border: outline,
+              boxShadow: pro ? null : [BoxShadow(color: c.ink, offset: const Offset(3, 3))],
+            ),
+            child: child,
+          ),
+        );
+    return Container(
+      height: 120,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(10), border: outline),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [block(w: 10, h: 10, color: c.accent), const SizedBox(width: 6), block(w: 40, h: 6), const Spacer(), block(w: 26, h: 10)]),
+        const SizedBox(height: 10),
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [block(w: 18, h: 22, color: c.accent), const Spacer(), block(w: 60, h: 6)])),
+            const SizedBox(width: 8),
+            panel(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [block(w: 40, h: 6), const Spacer(), block(h: 10, color: c.accent)])),
+          ]),
+        ),
+      ]),
     );
   }
 }

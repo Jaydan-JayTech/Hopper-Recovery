@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 
 /// Both values are filled in by GitHub Actions when it builds the app
 /// (--dart-define), so the updater always looks at the repo it was built from.
-const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.1.0');
+const appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.2.0');
 const githubRepo = String.fromEnvironment('GITHUB_REPO', defaultValue: '');
 
 class UpdateInfo {

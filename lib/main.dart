@@ -3,6 +3,7 @@ import 'dart:ui' show AppExitResponse;
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
+import 'screens/pro_frame.dart';
 import 'screens/result_screens.dart';
 import 'screens/settings_dialog.dart';
 import 'screens/start_screens.dart';
@@ -34,12 +35,15 @@ class RecoveryApp extends StatelessWidget {
       listenable: settings,
       builder: (context, _) {
         Motion.reduce = settings.reduceMotion;
+        // Same switch as main Hopper: Pro is always dark, and its type is Inter.
+        final pro = settings.design == 'pro';
+        HopperType.pro = pro;
         return MaterialApp(
           title: 'Hopper Recovery',
           debugShowCheckedModeBanner: false,
-          theme: buildTheme(Brightness.light),
-          darkTheme: buildTheme(Brightness.dark),
-          themeMode: settings.themeMode,
+          theme: buildTheme(Brightness.light, pro: pro),
+          darkTheme: buildTheme(Brightness.dark, pro: pro),
+          themeMode: pro ? ThemeMode.dark : settings.themeMode,
           home: AppScope(state: state, child: const Shell()),
         );
       },
@@ -124,6 +128,18 @@ class _ShellState extends State<Shell> {
       Stage.done => const DoneScreen(),
       Stage.problem => const ProblemScreen(),
     };
+    if (c.pro) {
+      // Pro: a dashboard before a card goes in, then the steps sidebar.
+      final Widget body = state.stage == Stage.waiting ? const ProStartScreen() : ProShell(child: screen);
+      return Scaffold(
+        backgroundColor: c.bg,
+        body: AnimatedSwitcher(
+          duration: Motion.d(context, 320),
+          transitionBuilder: Motion.screenTransition,
+          child: KeyedSubtree(key: ValueKey('${state.stage}-${state.card?.key}'), child: body),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: c.bg,
       body: Column(children: [
